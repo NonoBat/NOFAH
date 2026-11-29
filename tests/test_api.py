@@ -30,6 +30,9 @@ def test_predict_valid(client, valid_payload):
     assert 0 <= body["predicted_bikes"] <= valid_payload["capacity"]
     assert body["target_timestamp"] == "2026-10-06T07:00:00Z"  # t + 1 h, renvoyé en UTC
     assert "X-Process-Time-Ms" in r.headers
+    metrics = client.get("/metrics").text
+    assert 'velov_predicted_bikes{model_version="0.0.0-test",station_id="2"}' in metrics
+    assert 'velov_observed_bikes{model_version="0.0.0-test",station_id="2"} 12.0' in metrics
 
 
 def test_predict_rejects_bikes_above_capacity(client, valid_payload):

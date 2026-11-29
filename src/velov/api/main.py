@@ -99,6 +99,21 @@ app = FastAPI(
 )
 
 MODEL_INFO = Gauge("velov_model_info", "Modèle servi", ["model_version"])
+PREDICTED_BIKES = Gauge(
+    "velov_predicted_bikes",
+    "Nombre de vélos disponibles prédit à H+1",
+    ["station_id", "model_version"],
+)
+OBSERVED_BIKES = Gauge(
+    "velov_observed_bikes",
+    "Nombre de vélos disponibles dans l'observation utilisée",
+    ["station_id", "model_version"],
+)
+PREDICTION_INPUT_TIMESTAMP = Gauge(
+    "velov_prediction_input_timestamp_seconds",
+    "Horodatage Unix de l'observation utilisée pour la prédiction",
+    ["station_id", "model_version"],
+)
 
 Instrumentator(excluded_handlers=["/metrics"]).instrument(
     app,
@@ -140,7 +155,7 @@ def _predict(items: list[PredictionRequest]) -> list[PredictionResponse]:
     features = add_features(raw)[FEATURES]  # même fonction qu'à l'entraînement
     preds = np.clip(STATE["model"].predict(features), 0, raw["capacity"].to_numpy())
     version = STATE["metadata"]["model_version"]
-    return [
+    responses = [
         PredictionResponse(
             station_id=item.station_id,
             target_timestamp=item.timestamp + timedelta(hours=1),
@@ -149,6 +164,12 @@ def _predict(items: list[PredictionRequest]) -> list[PredictionResponse]:
         )
         for item, p in zip(items, preds, strict=True)
     ]
+    for item, response in zip(items, responses, strict=True):
+        labels = {"station_id": str(item.station_id), "model_version": version}
+        PREDICTED_BIKES.labels(**labels).set(response.predicted_bikes)
+        OBSERVED_BIKES.labels(**labels).set(item.bikes_available)
+        PREDICTION_INPUT_TIMESTAMP.labels(**labels).set(item.timestamp.timestamp())
+    return responses
 
 
 def _log(items: list[PredictionRequest], responses: list[PredictionResponse]) -> None:

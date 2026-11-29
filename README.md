@@ -69,6 +69,24 @@ docker compose logs -f api
 docker compose down                             # -v pour supprimer aussi le volume Postgres
 ```
 
+### Prévisions locales dans Grafana
+
+L'API publie dans Prometheus la dernière prévision, l'observation utilisée et son horodatage.
+Le dashboard **Prévisions Vélo'v** est provisionné automatiquement. Pour lancer l'API en local
+à côté de Grafana/Prometheus, puis envoyer une prévision par station depuis le dernier instantané
+du fichier d'historique :
+
+```powershell
+$env:API_PORT = "8001"  # utiliser 8000 si ce port est libre
+docker compose -p nofah -f compose.yaml up --build -d api db
+python scripts/demo_predictions.py --api-url http://127.0.0.1:8001
+```
+
+Ouvrir http://localhost:3000/d/velov-predictions/previsions-velov. Le script utilise le modèle
+servi par l'API et les dernières lignes de `data/velov_history.csv` ; ces valeurs sont un rejeu
+historique de démonstration, pas des disponibilités Vélo'v en temps réel. Prometheus les récupère
+au prochain scrape (15 secondes au maximum).
+
 ## Pipeline de données (S3)
 
 ```bash

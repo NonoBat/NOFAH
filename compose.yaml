@@ -11,7 +11,7 @@ services:
         PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
     image: velov-api:${TAG:-dev}
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     environment:
       MODEL_DIR: /app/models
       LOG_LEVEL: INFO
