@@ -17,6 +17,7 @@ mlruns/
 # Secrets
 .env
 certs/
+reports/
 
 # dbt (S3)
 velov_dbt/target/
