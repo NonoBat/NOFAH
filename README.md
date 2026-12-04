@@ -267,8 +267,14 @@ data/fixtures/     bronze de démonstration, régénérable avec scripts/make_fi
 exercices/         démo pickle (S1), audit, debug et conformité Docker (S2), audit SQL (S3)
 ```
 
+## Exploitation et supervision (S6)
+
+- **Proxy HTTPS (EX-19)** : Nginx en façade sur le port 443 (`docker/nginx/velov.conf`, certificat auto-signé via `scripts/make_cert.sh`), port 8000 fermé et `/metrics` bloqué en 404.
+- **Métriques et alertes (EX-20)** : API instrumentée (`prometheus-fastapi-instrumentator`), règles `velov:latence_sli:ratio_rate5m`, `LatenceHorsSLO`, `Erreurs5xx` et `ApiInjoignable` dans `docker/prometheus/alerts.yml`, tableau de bord provisionné dans `docker/grafana/dashboards/velov.json`.
+- **Dérive et erreur réelle (EX-21)** : rejeu via `python -m velov.replay` et rapport via `python -m velov.monitor` ; analyse dans `docs/model_card.md` et procédures dans `docs/runbook.md`.
+- **Extension** : fiche dans `docs/extension.md` (Fraîcheur des données, niveau 2).
+
 ## Usage de l'IA générative
 
 Chaque activité indique son mode : **sans IA**, **IA déclarée** ou **IA imposée**.
-En mode IA déclarée, ajoutez dans la description de vos commits ou de votre rendu :
-outil utilisé, ce que vous lui avez demandé, ce que vous avez vérifié ou corrigé.
+- **TP6 (IA déclarée)** : utilisation d'un assistant IA pour déboguer des commandes PowerShell/SSH sur la VM, vérifier la syntaxe PromQL et l'API Evidently 0.7 dans `src/velov/monitor.py`. Vérifié localement et sur la VM via `promtool`, `ruff`, Grafana et l'exécution des trois scénarios de `velov.monitor`.

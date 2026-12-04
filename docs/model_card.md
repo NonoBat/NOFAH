@@ -1,76 +1,65 @@
 # Model card : velov-availability
 
-> Template à compléter par le binôme. Mettez-la à jour à chaque nouvelle version du modèle.
-> Inspirée de Mitchell et al., "Model Cards for Model Reporting" (2019).
-
 ## 1. Identité
-- Nom / version :
-- Date d'entraînement :
-- Responsables (binôme) :
-- Emplacement de l'artefact (fichier, registre, image) :
+- Nom / version : `velov-availability` v0.1.0
+- Date d'entraînement : 2026-10-29
+- Responsables : Binôme groupe 9
+- Emplacement de l'artefact : `models/model.joblib` (+ `models/metadata.json`), suivi dans le registre MLflow (alias `champion`)
 
 ## 2. Usage prévu
-- Ce que le modèle prédit :
-- Utilisateurs et décisions alimentées :
-- Usages hors périmètre (ce qu'il ne faut PAS faire avec ce modèle) :
+- Ce que le modèle prédit : le nombre de vélos disponibles à H+1 pour une station Vélo'v donnée.
+- Utilisateurs et décisions alimentées : API de consultation (`POST /v1/predict` et `/v1/predict/batch`) pour anticiper les stations vides ou pleines.
+- Usages hors périmètre : prédictions au-delà de l'horizon H+1 ou hors du réseau de stations connues sans réentraînement.
 
 ## 3. Données
-- Source, période couverte, volume :
-- Découpage entraînement / test (et pourquoi temporel) :
-- Limites connues (stations absentes, événements exceptionnels, météo...) :
+- Source, période couverte, volume : historique horaire de 20 stations (`data/velov_history.csv` / table gold `velov.duckdb`), 36 460 lignes d'entraînement et 6 720 lignes de test.
+- Découpage entraînement / test : découpage temporel (14 derniers jours en test) pour éviter toute fuite du futur vers le passé (EX-11).
+- Limites connues : données simulées en phase initiale, sensibles aux changements brusques d'usage d'une station (travaux, déménagement de bureaux).
 
 ## 4. Performance
 | Métrique | Modèle | Baseline (persistance) | Seuil d'acceptation |
 |---|---|---|---|
-| MAE (vélos) | | | |
+| MAE (vélos) | 1.345 | 1.879 | < persistance (ratio 0.72) |
 
-- Performance par segment (heure de pointe, week-end, station) :
+- Performance en heures de pointe : MAE de 1.445 vélos.
 
 ## 5. Contrat d'entrée / sortie
-- Champs d'entrée, types, bornes :
-- Sortie et unité :
-- Comportement sur entrée inconnue (nouvelle station...) :
+- Champs d'entrée : `station_id` (int), `timestamp` (ISO 8601 avec fuseau, normalisé UTC), `capacity` (int > 0), `bikes_available` (int borné `[0, capacity]`), `temperature` (float), `is_raining` (bool).
+- Sortie : `predicted_bikes` (float borné dans `[0, capacity]`), `target_timestamp` (UTC), `model_version`.
+- Comportement sur entrée inconnue : `OneHotEncoder(handle_unknown="ignore")` gère une station inconnue sans erreur 500 ; toute entrée hors contrat renvoie 422 (EX-01).
 
 ## 6. Risques et limites
-- Dérive attendue (saisonnalité, travaux, nouvelles stations) :
-- Données personnelles : oui / non, justification :
+- Dérive attendue : saisonnalité météo (température) et modification structurelle des habitudes d'une station.
+- Données personnelles : non, uniquement des comptages agrégés par station et des données météo.
 
 ## 7. Exploitation
-- Latence cible : 200 ms (p95) sous 42 req/s (1 worker)
-- Fréquence de réentraînement prévue : Hebdomadaire ou sur alerte de performance (ratio > 0.90)
+- Latence cible : p95 <= 200 ms sous 42 req/s (1 worker).
+- Fréquence de réentraînement prévue : hebdomadaire ou sur dégradation du ratio MAE >= 0.90.
 - Lien vers le runbook : [runbook.md](runbook.md)
 
-## 8. Monitoring et Surveillance du modèle (S6 - EX-21)
+## 8. Monitoring (S6 - EX-21)
 
-### 8.1 Résultats des semaines rejouées
+### Résultats des semaines rejouées
 
-| Semaine rejouée | Colonnes en dérive (score Wasserstein > 0.1) | MAE Modèle | MAE Persistance | Ratio | Statut / Alerte |
-|---|---|---|---|---|---|
-| **Semaine normale** | `temperature` (0.394) | 1.309 | 1.821 | **0.72** | ✅ Normal (conforme entraînement) |
-| **Froid (-15 °C)** | `temperature` (4.460) | 1.420 | 1.821 | **0.78** | ✅ Acceptable (pas d'alerte) |
-| **Déménagement** | `temperature` (0.394), `bikes_available` (0.252), `occupancy_rate` (0.301), `predicted_bikes` (0.264) | 1.580 | 1.821 | **0.87** | ⚠️ Dégradation critique par segment |
+| Semaine rejouée | Colonnes en dérive (score > 0.1) | MAE modèle | MAE persistance | Ratio |
+|---|---|---|---|---|
+| Normale | `temperature` (0.394) | 1.309 | 1.821 | 0.72 |
+| Froid (-15 °C) | `temperature` (4.460) | 1.420 | 1.821 | 0.78 |
+| Déménagement | `temperature` (0.394), `bikes_available` (0.252), `occupancy_rate` (0.301), `predicted_bikes` (0.264) | 1.580 | 1.821 | 0.87 |
 
-### 8.2 Réponses aux questions d'analyse
+### Analyse
 
-1. **Quelles colonnes dérivent, et pourquoi ?**
-   - *Semaine normale* : seule la `temperature` dérive légèrement (score 0.39) en raison de la saisonnalité climatique fin août. Les prédictions et la disponibilité ne dérivent pas (scores < 0.05).
-   - *Scénario Froid (-15 °C)* : la variable d'entrée `temperature` dérive massivement (score 4.46). En revanche, la distribution des sorties (`predicted_bikes`) dérive à peine (0.12) car l'arbre de décision n'utilise pas la température comme feature discriminante majeure.
-   - *Scénario Déménagement* : dérive nette des entrées structurelles (`bikes_available` à 0.25, `occupancy_rate` à 0.30) et surtout de la sortie du modèle (`predicted_bikes` à 0.26). Le basculement des stations de bureaux en stations résidentielles déplace la distribution vers les stations pleines en soirée.
+1. **Colonnes en dérive** :
+   - En semaine normale, seule `temperature` dérive légèrement (0.394) par effet saisonnier ; les prédictions restent stables (< 0.05).
+   - En scénario froid, `temperature` dérive fortement (4.460), mais les sorties bougent peu car le modèle s'appuie surtout sur l'état courant et les variables calendaires.
+   - En scénario déménagement, `bikes_available`, `occupancy_rate` et `predicted_bikes` dérivent ensemble suite au changement de profil des stations de bureaux.
 
-2. **Le ratio à la persistance, comparé à celui de l'entraînement :**
-   - À l'entraînement (fenêtre de test S4), le ratio $\text{MAE}_{\text{modèle}} / \text{MAE}_{\text{persistance}}$ valait **0.71**.
-   - En condition normale rejouée, le ratio est de **0.72** : le modèle conserve l'intégralité de sa valeur ajoutée (+28 % face à la persistance).
-   - En conditions de grand froid, le ratio passe à **0.78** (+22 % face à la persistance).
-   - En scénario déménagement, le ratio s'effondre à **0.87** (gain réduit à seulement 13 %).
+2. **Ratio à la persistance vs entraînement** :
+   - Le ratio passe de 0.72 à l'entraînement (1.345 / 1.879) à 0.72 en semaine normale, 0.78 en grand froid et 0.87 en déménagement.
 
-3. **Les stations les plus mal prédites : un segment qui décroche ?**
-   - Oui : la moyenne globale (0.87) masque un **décrochage sévère par segment**.
-   - Sur les stations professionnelles modifiées (notamment les stations 14 et 17), le modèle obtient une MAE de 2.77 et 2.85 face à 2.74 et 2.79 pour la persistance (ratio > 1.0).
-   - Sur ce cluster, le modèle fait **pire que de ne rien faire** (pire que la persistance).
+3. **Segments qui décrochent** :
+   - En scénario déménagement, la moyenne globale (0.87) cache des stations où le modèle devient moins bon que la persistance (stations 14 et 17 avec un ratio > 1.0).
 
-4. **Décision de réentraînement et seuil d'alerte retenu :**
-   - **Seuil d'alerte retenu** : Ratio global $\ge 0.90$ ou au moins 2 stations avec ratio $> 1.0$ persistant plus de 48 h.
-   - **Décision** :
-     - Semaines normale et froid : **Ne pas réentraîner**. Une dérive d'entrée (température) sans dégradation d'erreur ne justifie aucun réentraînement.
-     - Déménagement : **Réentraînement indispensable**. Après 2 semaines d'accumulation de la nouvelle distribution, exécuter `python -m velov.retrain` puis `python -m velov.promote`.
-
+4. **Décision de réentraînement et seuil retenu** :
+   - Seuil d'alerte retenu : ratio global >= 0.90 ou décrochage répété de stations (ratio > 1.0).
+   - Pas de réentraînement sur les semaines normale et froid (dérive d'entrée sans impact majeur sur l'erreur). Réentraînement nécessaire sur le scénario déménagement (`velov.retrain` puis `velov.promote`).

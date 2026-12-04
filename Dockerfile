@@ -1,9 +1,5 @@
 # syntax=docker/dockerfile:1
-# Image de serving de l'API Vélo'v (solution TP2).
-# Build :  docker build -t velov-api:0.1.0 .
-# Run   :  docker run --rm -p 8000:8000 velov-api:0.1.0
-
-# Image de base paramétrable (utile pour un miroir interne ou un registre d'entreprise).
+# Image de serving de l'API Vélo'v (solution TP2).ise).
 ARG PYTHON_IMAGE=python:3.12-slim
 
 # ---------- Étape 1 : builder (outils de build, cache pip, sources) ----------

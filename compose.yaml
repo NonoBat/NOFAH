@@ -18,13 +18,10 @@ services:
       DATABASE_URL: postgresql+psycopg://velov:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant, voir .env.example}@db:5432/velov
     depends_on:
       db:
-        condition: service_healthy  # attendre que Postgres accepte les connexions
-    # Redémarre après un arrêt du process (crash), pas quand le healthcheck passe à unhealthy.
+        condition: service_healththy.
     restart: unless-stopped
 
   db:
-    # postgres:17 : à partir de la 18, le répertoire de données attendu change
-    # (/var/lib/postgresql), le volume ci-dessous devrait alors être adapté.
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: velov
@@ -32,9 +29,8 @@ services:
       POSTGRES_DB: velov
     volumes:
       - pgdata:/var/lib/postgresql/data
-    # Aucun port publié : la base n'est joignable que depuis le réseau du compose.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U velov -d velov"]
+      test: [ "CMD-SHELL", "pg_isready -U velov -d velov" ]
       interval: 5s
       timeout: 3s
       retries: 10
