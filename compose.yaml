@@ -18,7 +18,7 @@ services:
       DATABASE_URL: postgresql+psycopg://velov:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant, voir .env.example}@db:5432/velov
     depends_on:
       db:
-        condition: service_healththy.
+        condition: service_healthy
     restart: unless-stopped
 
   db:
