@@ -12,6 +12,8 @@ Horodatage : les timestamps entrants doivent porter un fuseau ; ils sont normali
 
 Configuration (variables d'environnement, jamais en dur dans le code) :
     MODEL_DIR     dossier contenant model.joblib et metadata.json (défaut : models)
+    MODEL_URI     optionnel, s3://<bucket>/models/v<N> : le dossier est téléchargé depuis S3 au
+                  démarrage et prend le pas sur MODEL_DIR (S7, voir model_source.py)
     MODEL_FORMAT  joblib (défaut) ou onnx, après python -m velov.export_onnx (S5)
     DATABASE_URL  optionnel ; si défini, chaque prédiction est journalisée (S2)
 
@@ -35,6 +37,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 
 from velov.api import storage
+from velov.api.model_source import resolve_model_dir
 from velov.api.schemas import (
     BatchPredictionRequest,
     BatchPredictionResponse,
@@ -94,18 +97,19 @@ def load_engine(model_dir: Path) -> tuple[object, dict]:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    model_dir = Path(os.getenv("MODEL_DIR", "models"))
+    source = os.getenv("MODEL_URI") or os.getenv("MODEL_DIR", "models")
     try:
+        model_dir = resolve_model_dir(os.getenv("MODEL_URI"), os.getenv("MODEL_DIR", "models"))
         STATE["model"], STATE["metadata"] = load_engine(model_dir)
         logger.info(
             "Modèle %s chargé depuis %s (%s)",
             STATE["metadata"]["model_version"],
-            model_dir,
+            source,
             STATE["metadata"]["served_format"],
         )
     except Exception:
         # Le process démarre quand même : /health répond, /ready signale le problème.
-        logger.exception("Échec du chargement du modèle depuis %s", model_dir)
+        logger.exception("Échec du chargement du modèle depuis %s", source)
 
     database_url = os.getenv("DATABASE_URL")
     if database_url:
