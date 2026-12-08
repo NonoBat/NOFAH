@@ -28,3 +28,4 @@ reports/
 
 # Déploiement cloud (S7) : variables du binôme, identifiant de compte
 deploy/env.sh
+export/
