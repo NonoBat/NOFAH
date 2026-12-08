@@ -1,0 +1,64 @@
+{
+  "model_name": "velov-availability",
+  "model_version": "0.1.0",
+  "trained_at": "2026-12-08T13:25:08+00:00",
+  "task": "Prédire le nombre de vélos disponibles à H+1 par station",
+  "input_columns": [
+    "station_id",
+    "timestamp",
+    "capacity",
+    "bikes_available",
+    "temperature",
+    "is_raining"
+  ],
+  "features": [
+    "station_id",
+    "hour",
+    "day_of_week",
+    "is_weekend",
+    "capacity",
+    "bikes_available",
+    "occupancy_rate",
+    "temperature",
+    "is_raining"
+  ],
+  "target": "bikes_next_hour",
+  "params": {
+    "max_iter": 200,
+    "learning_rate": 0.1,
+    "max_leaf_nodes": 31,
+    "seed": 42,
+    "test_days": 14
+  },
+  "metrics": {
+    "mae_model": 1.339,
+    "mae_baseline_persistence": 1.879,
+    "mae_model_peak_hours": 1.415,
+    "test_days": 14,
+    "n_train": 36460,
+    "n_test": 6720
+  },
+  "data": {
+    "path": "data\\velov_history.csv",
+    "sha256": "4a861c996aa7e7d5a6dc68a3992b1d1009f0cbdfe3eda773eafe41531d7c3a38",
+    "from": "2026-05-31T22:00:00+00:00",
+    "to": "2026-08-29T20:00:00+00:00"
+  },
+  "artifact": {
+    "file": "model.joblib",
+    "sha256": "371ec1e2552a43ed45e29069b5cd8fe10e7cc571a9d8f4a5e7504057a1138252"
+  },
+  "runtime": {
+    "python": "3.12.10",
+    "scikit-learn": "1.9.1",
+    "pandas": "3.0.2",
+    "numpy": "2.4.6"
+  },
+  "registry": {
+    "name": "velov-availability",
+    "version": "1",
+    "alias": "champion",
+    "run_id": "d3b833f530f746e09abef1158f29befe",
+    "exported_at": "2026-12-08T13:26:01+00:00"
+  }
+}
