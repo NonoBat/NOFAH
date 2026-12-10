@@ -26,6 +26,10 @@ qui dit oui ou non.
 | EX-16 | L'API a un SLO de latence écrit, vérifié par un test de charge | SLO et capacité mesurée dans le runbook ; tableau des paliers Locust et courbe de saturation dans le README, avec machine et protocole | S5 |
 | EX-17 | Une optimisation du modèle n'est servie qu'avec son triplet mesuré | Écart de prédiction ou précision, taille et latence avant et après, dans un ADR | S5 |
 | EX-18 | Le remplacement du modèle suit une stratégie et des critères de retour arrière écrits d'avance | Section du runbook : stratégie, signaux, seuils, commande de retour arrière | S5 |
+| EX-22 | Le déploiement cloud est justifié, chiffré et démonté | ADR 0003 (`docs/adr/0003-deploiement-cloud.md`), `docs/couts.md` avec 3 niveaux de trafic, preuve du teardown (`docs/teardown.png`) | S7, S8 |
+| EX-23 | Les routes métier de l'API refusent les appels sans clé d'API valide | `src/velov/api/security.py`, tests `pytest` (401/401/200), vérification sur VM et Fargate | S8 |
+| EX-24 | Aucun secret dans le dépôt, l'image ou la définition de tâche | Job `secrets` (`gitleaks`) en CI, `docker history` sans secret, `API_KEY` injectée via Secrets Manager (`ARN` uniquement dans `taskdef.json`) | S8 |
+| EX-25 | Le rôle de tâche et le bucket S3 respectent le moindre privilège | Bucket S3 privé, versionné, HTTPS forcé (`bucket-policy.json`), `aws s3 ls --no-sign-request` refusé (`AccessDenied`) | S8 |
 
 ## Conventions associées
 

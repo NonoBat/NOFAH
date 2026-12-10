@@ -54,3 +54,14 @@ pour un canary. Le challenger est d'abord évalué sur le trafic réel, sans ser
 
 ## 7. Contacts et escalade
 -
+
+
+## Clé d'API divulguée (TP8)
+
+- **Symptôme** : `API_KEY` exposée (dépôt Git, logs, poste) ou alerte `gitleaks`.
+- **Diagnostic** : vérifier l'historique Git (`gitleaks git -v`) et les journaux d'accès.
+- **Action** :
+  - **Sur la VM** : générer une nouvelle clé (`openssl rand -hex 32`), mettre à jour `API_KEY` dans `.env`, puis `docker compose up -d api`.
+  - **Sur AWS Fargate** : `aws secretsmanager update-secret --secret-id velov/$B/api-key --secret-string "$(openssl rand -hex 32)"` puis `aws ecs update-service --cluster velov-$B --service api --force-new-deployment`.
+- **Vérification** : l'ancienne clé renvoie `401 Unauthorized`, la nouvelle renvoie `200 OK`.
+- **Escalade** : prévenir l'équipe / l'enseignant si la clé a été poussée sur un dépôt public.

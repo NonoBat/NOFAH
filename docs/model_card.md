@@ -33,7 +33,7 @@
 
 ## 6. Risques et limites
 - Dérive attendue (saisonnalité, travaux, nouvelles stations) :
-- Données personnelles : oui / non, justification :
+- Données personnelles : non, aucune donnée personnelle n'est traitée ni stockée (uniquement des comptages agrégés par station et des données météo). Si les trajets individuels des abonnés entraient dans le pipeline, il faudrait appliquer le RGPD : anonymisation/pseudonymisation des identifiants, limitation de la durée de rétention, base légale et contrôle d'accès renforcé.
 
 ## 7. Exploitation
 - Latence cible :
