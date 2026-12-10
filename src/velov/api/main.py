@@ -34,7 +34,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 
 from velov.api import storage
 from velov.api.model_source import resolve_model_dir
@@ -44,6 +44,7 @@ from velov.api.schemas import (
     PredictionRequest,
     PredictionResponse,
 )
+from velov.api.security import require_key
 from velov.features import FEATURES, add_features
 from velov.train import METADATA_FILENAME, sha256_of
 
@@ -185,14 +186,19 @@ def _log(items: list[PredictionRequest], responses: list[PredictionResponse]) ->
         logger.exception("Échec de la journalisation des prédictions")
 
 
-@app.post("/v1/predict", response_model=PredictionResponse, tags=["model"])
+@app.post("/v1/predict", response_model=PredictionResponse, tags=["model"], dependencies=[Depends(require_key)])
 def predict(payload: PredictionRequest) -> PredictionResponse:
     response = _predict([payload])
     _log([payload], response)
     return response[0]
 
 
-@app.post("/v1/predict/batch", response_model=BatchPredictionResponse, tags=["model"])
+@app.post(
+    "/v1/predict/batch",
+    response_model=BatchPredictionResponse,
+    tags=["model"],
+    dependencies=[Depends(require_key)],
+)
 def predict_batch(payload: BatchPredictionRequest) -> BatchPredictionResponse:
     responses = _predict(payload.items)
     _log(payload.items, responses)

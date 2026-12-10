@@ -24,10 +24,11 @@ def model_dir(tmp_path_factory) -> Path:
 @pytest.fixture
 def client(model_dir, monkeypatch):
     monkeypatch.setenv("MODEL_DIR", str(model_dir))
+    monkeypatch.setenv("API_KEY", "test-key")
     monkeypatch.delenv("DATABASE_URL", raising=False)
     from velov.api.main import app
 
-    with TestClient(app) as c:  # le "with" déclenche le lifespan (chargement du modèle)
+    with TestClient(app, headers={"X-API-Key": "test-key"}) as c:  # le "with" déclenche le lifespan
         yield c
 
 
